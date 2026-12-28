@@ -1,6 +1,6 @@
 package com.dev.sphone.mod.common.packets.server.call.gabiwork;
 
-import com.dev.sphone.api.voicemanager.voicechat.VoiceAddon;
+import com.dev.sphone.mod.common.packets.server.call.PhoneCalls;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
@@ -12,24 +12,24 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class PacketQuitCall implements IMessage {
 
-    public String numberTarget = "";
+    public String callId = "";
 
     public PacketQuitCall() {
-        this.numberTarget = "";
+        this.callId = "";
     }
 
-    public PacketQuitCall(String numberTarget) {
-        this.numberTarget = numberTarget;
+    public PacketQuitCall(String callId) {
+        this.callId = callId;
     }
 
     @Override
     public void fromBytes(ByteBuf buf) {
-        this.numberTarget = ByteBufUtils.readUTF8String(buf);
+        this.callId = ByteBufUtils.readUTF8String(buf);
     }
 
     @Override
     public void toBytes(ByteBuf buf) {
-        ByteBufUtils.writeUTF8String(buf, this.numberTarget);
+        ByteBufUtils.writeUTF8String(buf, this.callId);
     }
 
     public static class ServerHandler implements IMessageHandler<PacketQuitCall, IMessage> {
@@ -37,7 +37,7 @@ public class PacketQuitCall implements IMessage {
         @SideOnly(Side.SERVER)
         public IMessage onMessage(PacketQuitCall message, MessageContext ctx) {
             EntityPlayerMP player = ctx.getServerHandler().player;
-            VoiceAddon.removeFromActualGroup(player);
+            player.getServerWorld().addScheduledTask(() -> PhoneCalls.hangUp(player, message.callId));
             return null;
         }
     }

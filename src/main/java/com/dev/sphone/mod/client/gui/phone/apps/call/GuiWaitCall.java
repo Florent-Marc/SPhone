@@ -62,7 +62,7 @@ public class GuiWaitCall extends GuiBase {
         super.tick();
         tick ++;
         String a = I18n.format("sphone.phone.running");
-        String b = I18n.format("sphone.phone.running")+"..";
+        String b = I18n.format("sphone.phone.running")+".";
         String c = I18n.format("sphone.phone.running")+"..";
         String d = I18n.format("sphone.phone.running")+"...";
 

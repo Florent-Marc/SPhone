@@ -2,6 +2,7 @@ package com.dev.sphone.mod.common.packets.server.call.gabiwork;
 
 import com.dev.sphone.SPhone;
 import com.dev.sphone.mod.common.items.ItemPhone;
+import com.dev.sphone.mod.common.packets.server.call.PhoneCalls;
 import com.dev.sphone.mod.common.packets.client.PacketOpenPhone;
 import com.dev.sphone.mod.common.phone.Contact;
 import com.dev.sphone.mod.server.bdd.MethodesBDDImpl;
@@ -56,26 +57,26 @@ public class PacketSendRequestCall implements IMessage {
         @Override
         @SideOnly(Side.SERVER)
         public IMessage onMessage(PacketSendRequestCall message, MessageContext ctx) {
-            //todo security
             EntityPlayerMP sender = ctx.getServerHandler().player;
+            sender.getServerWorld().addScheduledTask(() -> dial(message, sender));
+            return null;
+        }
+
+        private void dial(PacketSendRequestCall message, EntityPlayerMP sender) {
 
             boolean isUnknown = false;
             String senderNum = MethodesBDDImpl.getDatabaseInstance().getNumero(UtilsServer.getSimCard(sender));
             String targetNum = message.numberTarget;
 
-            if(targetNum.startsWith("#")) {
-                // get 4 first chars
-                String targetPhoneNumPrefix = targetNum.substring(0, 4);
-                if(targetPhoneNumPrefix.equals("#31#")) {
-                    targetNum = targetNum.substring(4);
-                    isUnknown = true;
-                }
+            if (targetNum.startsWith("#31#")) {
+                targetNum = targetNum.substring(4);
+                isUnknown = true;
             }
-            if(Objects.equals(targetNum, "")) {
-                return null;
+            if (targetNum.isEmpty() || senderNum == null || senderNum.isEmpty()) {
+                return;
             }
             if(targetNum.equals(senderNum)){
-                return null;
+                return;
             }
 
             String simReceiver = MethodesBDDImpl.getDatabaseInstance().getSimFromNum(targetNum);
@@ -83,20 +84,18 @@ public class PacketSendRequestCall implements IMessage {
             if(simReceiver == null){
                 sender.connection.sendPacket(new SPacketCustomSound("sphone:nonattrib", SoundCategory.MASTER, sender.getPosition().getX(), sender.getPosition().getY(), sender.getPosition().getZ(), 1f, 1f));
                 SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.DONT_EXISTS, message.numberTarget), sender);
-                return null;
+                return;
             }
 
 
-            Tuple<EntityPlayerMP, ItemStack> receiverTuple = UtilsServer.getPlayerPhone(Objects.requireNonNull(ctx.getServerHandler().player.getServer()), targetNum);
+            Tuple<EntityPlayerMP, ItemStack> receiverTuple = UtilsServer.getPlayerPhone(Objects.requireNonNull(sender.getServer()), targetNum);
             if(receiverTuple == null){
                 sender.connection.sendPacket(new SPacketCustomSound("sphone:unjoinable", SoundCategory.MASTER, sender.getPosition().getX(), sender.getPosition().getY(), sender.getPosition().getZ(), 1f, 1f));
                 SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.DONT_EXISTS, message.contactName.isEmpty() ? message.numberTarget : message.contactName), sender);
-                return null;
+                return;
             }
             EntityPlayerMP receiver = receiverTuple.getFirst();
             ItemStack receiverPhone = receiverTuple.getSecond();
-
-            receiver.connection.sendPacket(new SPacketCustomSound("sphone:ringtone", SoundCategory.MASTER, receiver.getPosition().getX(), receiver.getPosition().getY(), receiver.getPosition().getZ(), 1f, 1f));
 
             Contact contact = new Contact(-1, "Unknown", "", targetNum, "");
             if(message.contactName.isEmpty()) {
@@ -109,13 +108,16 @@ public class PacketSendRequestCall implements IMessage {
                 }
             }
 
-            ItemPhone.setCall(receiverPhone, senderNum, contact.getName() + " " + contact.getLastname(), isUnknown);
-            //SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.RECEIVE_CALL, senderNum, contactReceiver), receiver);
+            String contactName = contact.getId() == -1 ? targetNum : (contact.getName() + " " + contact.getLastname()).trim();
+            String callId = PhoneCalls.dial(sender, receiver, receiverPhone, senderNum, contactName);
+            if (callId == null) {
+                return;
+            }
 
-            String contactName = contact.getName() + " " + contact.getLastname();
-            SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.WAIT_CALL, (message.contactName.isEmpty() ? contactName : message.contactName), receiver.getName()), sender); // player who wait
-
-            return null;
+            ItemPhone.setCall(receiverPhone, senderNum, contactName, isUnknown);
+            receiver.connection.sendPacket(new SPacketCustomSound("sphone:ringtone", SoundCategory.MASTER,
+                    receiver.getPosition().getX(), receiver.getPosition().getY(), receiver.getPosition().getZ(), 1f, 1f));
+            SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.WAIT_CALL, contactName, callId), sender);
         }
     }
 }

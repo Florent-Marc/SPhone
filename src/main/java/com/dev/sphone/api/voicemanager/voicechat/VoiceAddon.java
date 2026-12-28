@@ -71,10 +71,13 @@ public class VoiceAddon implements VoicechatPlugin {
     }
 
     public static void removeFromActualGroup(EntityPlayer player) {
+        if (api == null) {
+            return;
+        }
         VoicechatConnection connection = api.getConnectionOf(player.getUniqueID());
-        if (connection != null) {
-            String getGroup = getGroup(player);
-            removeGroup(getGroup);
+        Group currentGroup = connection == null ? null : connection.getGroup();
+        if (currentGroup != null && isPhoneGroup(currentGroup)) {
+            removeGroup(currentGroup.getName());
 
 
             Server server = Voicechat.SERVER.getServer();
@@ -112,6 +115,19 @@ public class VoiceAddon implements VoicechatPlugin {
             }
             //SPhone.network.sendTo(new PacketPlayerHudState(true), (EntityPlayerMP) player);
         }
+    }
+
+    private static boolean isPhoneGroup(Group group) {
+        Group phoneGroup = GroupMap.get(group.getName());
+        return phoneGroup != null && phoneGroup.getId().equals(group.getId());
+    }
+
+    public static boolean canJoinCall(EntityPlayer player) {
+        if (api == null) {
+            return false;
+        }
+        VoicechatConnection connection = api.getConnectionOf(player.getUniqueID());
+        return connection != null && connection.getGroup() == null;
     }
 
     private static void broadcastRemoveGroup(Server server, UUID group) {

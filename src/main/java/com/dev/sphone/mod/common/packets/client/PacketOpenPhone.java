@@ -50,11 +50,15 @@ public class PacketOpenPhone extends SerializablePacket implements IMessage {
     }
 
     public PacketOpenPhone(EnumAction action, String content, String contactTargetName, Contact contact) {
+        this(action, content, contactTargetName, contact, "");
+    }
+
+    public PacketOpenPhone(EnumAction action, String content, String contactTargetName, Contact contact, String receiver) {
         super(contact);
         this.action = action.name();
         this.content = content;
         this.contactTargetName = contactTargetName;
-        this.receiver = "";
+        this.receiver = receiver;
     }
 
     @Override
@@ -93,8 +97,10 @@ public class PacketOpenPhone extends SerializablePacket implements IMessage {
                             mc.displayGuiScreen(new GuiNoSIM(message.content).getGuiScreen());
                             break;
                         case DONT_EXISTS:
+                            mc.displayGuiScreen(new GuiCall(new GuiHome().getGuiScreen(), message.content, false, message.receiver).getGuiScreen());
+                            break;
                         case OPEN_CALL:
-                            mc.displayGuiScreen(new GuiCall(new GuiHome().getGuiScreen(), message.content).getGuiScreen());
+                            mc.displayGuiScreen(new GuiCall(new GuiHome().getGuiScreen(), message.content, true, message.receiver).getGuiScreen());
                             break;
 
                         case WAIT_CALL:

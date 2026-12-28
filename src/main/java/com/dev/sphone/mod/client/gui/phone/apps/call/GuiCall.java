@@ -18,12 +18,22 @@ import java.util.List;
 public class GuiCall extends GuiBase {
 
     private final String s;
+    private final boolean connected;
+    private final String callId;
+    private final String statusKey;
     private long Timestart;
     private GuiLabel time;
 
     public GuiCall(GuiScreen parent, String s) {
+        this(parent, s, true, "");
+    }
+
+    public GuiCall(GuiScreen parent, String s, boolean connected, String detail) {
         super(new GuiHome().getGuiScreen());
         this.s = s;
+        this.connected = connected;
+        this.callId = connected ? detail : "";
+        this.statusKey = !connected && !detail.isEmpty() ? detail : "sphone.phone.ended";
         mc.getSoundHandler().stop("sphone:ringtone", SoundCategory.MASTER);
     }
 
@@ -31,7 +41,7 @@ public class GuiCall extends GuiBase {
     public void GuiInit() {
         super.GuiInit();
         Timestart = System.currentTimeMillis();
-        time = new GuiLabel(I18n.format("sphone.phone.ended"));
+        time = new GuiLabel(connected ? "00:00" : I18n.format(statusKey));
         time.setCssId("time");
         time.setCssCode("color: red;");
         getBackground().add(time);
@@ -48,7 +58,9 @@ public class GuiCall extends GuiBase {
                 mc.getSoundHandler().stop("sphone:ringtone", SoundCategory.MASTER);
                 mc.getSoundHandler().stop("sphone:unjoinable", SoundCategory.MASTER);
                 mc.displayGuiScreen(new GuiHome().getGuiScreen());
-                SPhone.network.sendToServer(new PacketQuitCall());
+                if (connected) {
+                    SPhone.network.sendToServer(new PacketQuitCall(callId));
+                }
             }
         });
         getBackground().add(exit);
@@ -65,6 +77,9 @@ public class GuiCall extends GuiBase {
     @Override
     public void tick() {
         super.tick();
+        if (!connected) {
+            return;
+        }
         long time = System.currentTimeMillis() - Timestart;
         long seconds = time / 1000;
         long minutes = seconds / 60;

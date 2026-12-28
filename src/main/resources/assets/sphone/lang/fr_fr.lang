@@ -62,3 +62,8 @@ sphone.contacts.number=Numéro
 sphone.contacts.selectphoto=Choisir une photo
 sphone.contacts.selected=Photo sélectionnée
 sphone.contacts.add=Ajouter un contact
+
+sphone.phone.busy=Ligne occupée
+sphone.phone.no_answer=Sans réponse
+sphone.phone.voice_unavailable=Chat vocal indisponible
+sphone.phone.declined=Appel refusé

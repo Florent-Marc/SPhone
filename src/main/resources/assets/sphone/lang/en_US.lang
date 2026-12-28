@@ -64,3 +64,8 @@ sphone.settings.phonenumber=Phone number
 sphone.settings.errorbg=Unable to load the background
 
 sphone.plusplusgame.points=Points :
+
+sphone.phone.busy=Line busy
+sphone.phone.no_answer=No answer
+sphone.phone.voice_unavailable=Voice chat unavailable
+sphone.phone.declined=Call declined

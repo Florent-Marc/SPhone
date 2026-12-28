@@ -3,6 +3,7 @@ package com.dev.sphone.mod.common.items;
 import com.dev.sphone.SPhone;
 import com.dev.sphone.mod.common.packets.client.PacketOpenPhone;
 import com.dev.sphone.mod.common.phone.Contact;
+import com.dev.sphone.mod.common.packets.server.call.PhoneCalls;
 import com.dev.sphone.mod.common.register.ItemsRegister;
 import com.dev.sphone.mod.server.bdd.MethodesBDDImpl;
 import com.dev.sphone.mod.utils.UtilsServer;
@@ -51,11 +52,12 @@ public class ItemPhone extends Item {
 
             ItemStack stack = player.getHeldItem(hand);
 
+            String callId = PhoneCalls.incomingId((EntityPlayerMP) player, stack);
             String senderNum = getCallSender(stack);
             String targetContactName = getCallSenderTargetName(stack);
             if (getSimCard(stack) == 0) {
                 SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.NOSIM), (EntityPlayerMP) player);
-            } else if(senderNum != null && !senderNum.isEmpty()) {
+            } else if(!callId.isEmpty() && senderNum != null && !senderNum.isEmpty()) {
                 List<Contact> contactsReceiver = MethodesBDDImpl.getDatabaseInstance().getContacts(UtilsServer.getSimCard(player));
                 Contact contactReceiver = new Contact(-1, "Unknown", "", senderNum, "");
                 for (Contact cont : contactsReceiver) {
@@ -64,9 +66,9 @@ public class ItemPhone extends Item {
                         break;
                     }
                 }
-                SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.RECEIVE_CALL, senderNum, targetContactName == null ? "Unknown" : targetContactName, contactReceiver), (EntityPlayerMP) player);
-                setCall(stack, null, null, false);
+                SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.RECEIVE_CALL, senderNum, targetContactName == null ? "Unknown" : targetContactName, contactReceiver, callId), (EntityPlayerMP) player);
             }else{
+                setCall(stack, null, null, false);
                 SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.HOME), (EntityPlayerMP) player);
             }
 
