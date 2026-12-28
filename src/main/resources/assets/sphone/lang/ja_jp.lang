@@ -64,3 +64,8 @@ sphone.settings.phonenumber=電話番号
 sphone.settings.errorbg=壁紙を読み込めませんでした。
 
 sphone.plusplusgame.points=ポイント：
+
+sphone.phone.busy=通話中です
+sphone.phone.no_answer=応答なし
+sphone.phone.voice_unavailable=ボイスチャットを利用できません
+sphone.phone.declined=着信が拒否されました
