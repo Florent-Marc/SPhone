@@ -3,6 +3,7 @@ package com.dev.sphone.mod.common.packets.server.call.gabiwork;
 import com.dev.sphone.SPhone;
 import com.dev.sphone.api.events.CallEvent;
 import com.dev.sphone.api.voicemanager.VoiceManager;
+import com.dev.sphone.api.voicemanager.voicechat.VoiceAddon;
 import com.dev.sphone.mod.common.packets.client.PacketOpenPhone;
 import com.dev.sphone.mod.utils.UtilsServer;
 import io.netty.buffer.ByteBuf;
@@ -49,8 +50,15 @@ public class PacketAcceptRequest implements IMessage {
         @Override
         @SideOnly(Side.SERVER)
         public IMessage onMessage(PacketAcceptRequest message, MessageContext ctx) {
-            EntityPlayerMP target = UtilsServer.getPlayerFromNumber(Objects.requireNonNull(ctx.getServerHandler().player.getServer()), message.numberTarget);
-            if (MinecraftForge.EVENT_BUS.post(new CallEvent.CreateCall(ctx.getServerHandler().player, message.numberTarget))) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            EntityPlayerMP target = UtilsServer.getPlayerFromNumber(Objects.requireNonNull(player.getServer()), message.numberTarget);
+            if (target == null || target == player) {
+                SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.DONT_EXISTS, message.contactName), player);
+                return null;
+            }
+            if (!VoiceAddon.canJoinCall(player) || !VoiceAddon.canJoinCall(target)
+                    || MinecraftForge.EVENT_BUS.post(new CallEvent.CreateCall(player, message.numberTarget))) {
+                SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.DONT_EXISTS, message.contactName), player);
                 SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.DONT_EXISTS, message.contactName), target);
             } else {
                 MinecraftForge.EVENT_BUS.post(new CallEvent.JoinCall(ctx.getServerHandler().player, message.numberTarget));
@@ -58,6 +66,7 @@ public class PacketAcceptRequest implements IMessage {
                 VoiceManager.voiceManager.addPlayertoCall(ctx.getServerHandler().player, message.numberTarget);
                 VoiceManager.voiceManager.addPlayertoCall(target, message.numberTarget);
                 SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.OPEN_CALL, message.contactName), target);
+                SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.OPEN_CALL, target.getName()), player);
             }
             return null;
         }

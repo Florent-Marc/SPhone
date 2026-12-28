@@ -51,7 +51,8 @@ public class GuiCallRequest extends GuiHome {
         ButtonAccept.setCssClass("button_accept");
         ButtonAccept.addClickListener((mouseX, mouseY, mouseButton) -> {
             SPhone.network.sendToServer(new PacketAcceptRequest(number, contactTargetName));
-            mc.displayGuiScreen(new GuiCall(this.getGuiScreen(), contact.getName() + " " + contact.getLastname()).getGuiScreen());
+            mc.getSoundHandler().stop("sphone:ringtone", SoundCategory.MASTER);
+            mc.displayGuiScreen(new GuiHome().getGuiScreen());
         });
         getBackground().add(ButtonAccept);
 

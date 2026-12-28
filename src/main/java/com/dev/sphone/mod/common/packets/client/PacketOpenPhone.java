@@ -93,6 +93,8 @@ public class PacketOpenPhone extends SerializablePacket implements IMessage {
                             mc.displayGuiScreen(new GuiNoSIM(message.content).getGuiScreen());
                             break;
                         case DONT_EXISTS:
+                            mc.displayGuiScreen(new GuiCall(new GuiHome().getGuiScreen(), message.content, false).getGuiScreen());
+                            break;
                         case OPEN_CALL:
                             mc.displayGuiScreen(new GuiCall(new GuiHome().getGuiScreen(), message.content).getGuiScreen());
                             break;

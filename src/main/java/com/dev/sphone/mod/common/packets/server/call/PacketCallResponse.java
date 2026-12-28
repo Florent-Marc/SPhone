@@ -7,10 +7,8 @@ import com.dev.sphone.mod.common.packets.client.PacketStopSound;
 import com.dev.sphone.mod.server.bdd.MethodesBDDImpl;
 import com.dev.sphone.mod.utils.UtilsServer;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.Tuple;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
@@ -46,18 +44,20 @@ public class PacketCallResponse implements IMessage {
         @SideOnly(Side.SERVER)
         public IMessage onMessage(PacketCallResponse message, MessageContext ctx) {
             EntityPlayerMP player = ctx.getServerHandler().player;
-            EntityPlayer receiver = player.world.getPlayerEntityByName(message.targetName);
+            EntityPlayerMP receiver = Objects.requireNonNull(player.getServer()).getPlayerList()
+                    .getPlayerByUsername(message.targetName);
 
             if (receiver != null) {
-                String targetNum = MethodesBDDImpl.getDatabaseInstance().getNumero(UtilsServer.getSimCard(receiver));
-                Tuple<EntityPlayerMP, ItemStack> senderTuple = UtilsServer.getPlayerPhone(Objects.requireNonNull(ctx.getServerHandler().player.getServer()), targetNum);
-                if (senderTuple == null) {
-                    return null;
+                String callerNumber = MethodesBDDImpl.getDatabaseInstance().getNumero(UtilsServer.getSimCard(player));
+                for (int slot = 0; slot < receiver.inventory.getSizeInventory(); slot++) {
+                    ItemStack phone = receiver.inventory.getStackInSlot(slot);
+                    if (phone.getItem() instanceof ItemPhone && callerNumber != null
+                            && callerNumber.equals(ItemPhone.getCallSender(phone))) {
+                        ItemPhone.setCall(phone, null, null, false);
+                    }
                 }
-                ItemStack receiverPhone = senderTuple.getSecond();
-                ItemPhone.setCall(receiverPhone, null, null, false);
-                SPhone.network.sendTo(new PacketStopSound("sphone:ringtone"), (EntityPlayerMP) receiver);
-                SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.CLOSED_SENDER, player.getName()), (EntityPlayerMP) receiver);
+                SPhone.network.sendTo(new PacketStopSound("sphone:ringtone"), receiver);
+                SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.CLOSED_SENDER, player.getName()), receiver);
             }
 
             return null;

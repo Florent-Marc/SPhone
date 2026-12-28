@@ -63,13 +63,9 @@ public class PacketSendRequestCall implements IMessage {
             String senderNum = MethodesBDDImpl.getDatabaseInstance().getNumero(UtilsServer.getSimCard(sender));
             String targetNum = message.numberTarget;
 
-            if(targetNum.startsWith("#")) {
-                // get 4 first chars
-                String targetPhoneNumPrefix = targetNum.substring(0, 4);
-                if(targetPhoneNumPrefix.equals("#31#")) {
-                    targetNum = targetNum.substring(4);
-                    isUnknown = true;
-                }
+            if (targetNum.startsWith("#31#")) {
+                targetNum = targetNum.substring(4);
+                isUnknown = true;
             }
             if(Objects.equals(targetNum, "")) {
                 return null;

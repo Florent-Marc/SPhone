@@ -2,12 +2,10 @@ package com.dev.sphone.mod.common.packets.server.call;
 
 import com.dev.sphone.SPhone;
 import com.dev.sphone.api.events.CallEvent;
-import com.dev.sphone.api.voicemanager.voicechat.VoiceAddon;
 import com.dev.sphone.mod.common.packets.client.PacketOpenPhone;
 import com.dev.sphone.mod.server.bdd.MethodesBDDImpl;
 import com.dev.sphone.mod.utils.UtilsServer;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
@@ -52,12 +50,10 @@ public class PacketCallRequest implements IMessage {
             EntityPlayerMP caller = UtilsServer.getPlayerFromNumber(Objects.requireNonNull(ctx.getServerHandler().player.getServer()), message.targetNum);
             String callNumber = MethodesBDDImpl.getDatabaseInstance().getNumero(UtilsServer.getSimCard(player));
 
-            MinecraftForge.EVENT_BUS.post(new CallEvent.LeaveCall(caller, callNumber));
             if (caller != null) {
-                SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.HOME), (EntityPlayerMP) caller);
-                VoiceAddon.removeFromActualGroup(caller);
+                MinecraftForge.EVENT_BUS.post(new CallEvent.LeaveCall(caller, callNumber));
+                SPhone.network.sendTo(new PacketOpenPhone(PacketOpenPhone.EnumAction.HOME), caller);
             }
-            VoiceAddon.removeFromActualGroup(player);
 
             return null;
         }
